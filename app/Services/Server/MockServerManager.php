@@ -35,7 +35,7 @@ class MockServerManager implements ServerManagerInterface
     {
         $setting = ServerSetting::current();
 
-        return $this->ok('Metrik server (mode simulasi) berhasil diambil.', [
+        $metrics = [
             'driver' => 'mock',
             'node_name' => $setting?->node_name ?? 'hosting-server',
             'node_ip' => $setting?->node_ip ?? '10.153.204.112',
@@ -98,15 +98,43 @@ class MockServerManager implements ServerManagerInterface
                     'detail' => 'DNS routing saat ini didelegasikan ke Cloudflare DNS',
                 ],
             ],
-        ]);
+        ];
+
+        $latestActions = ProvisioningLog::query()
+            ->selectRaw('MAX(id)')
+            ->where('driver', 'mock')
+            ->where('status', 'success')
+            ->whereIn('action', ['service.start', 'service.stop', 'service.restart'])
+            ->groupBy('service');
+
+        $stopped = ProvisioningLog::query()
+            ->whereIn('id', $latestActions)
+            ->where('action', 'service.stop')
+            ->pluck('service');
+
+        foreach ($metrics['services'] as $index => $service) {
+            if ($service['status'] === 'running' && $stopped->containsStrict($service['key'])) {
+                $metrics['services'][$index]['status'] = 'stopped';
+                $metrics['services'][$index]['ram_mb'] = 0;
+                $metrics['ram_used_mb'] -= $service['ram_mb'];
+            }
+        }
+
+        return $this->ok('Metrik server (mode simulasi) berhasil diambil.', $metrics);
     }
 
     public function manageService(string $service, string $action): array
     {
         $payload = compact('service', 'action');
-        $this->log($service, 'ok', "service.{$action}", "Service {$service} berhasil di-{$action} (simulasi).", $payload);
+        $result = match ($action) {
+            'stop' => 'dihentikan',
+            'start' => 'dinyalakan',
+            'restart' => 'dimulai ulang',
+        };
+        $message = "Layanan {$service} berhasil {$result} (simulasi).";
+        $this->log($service, 'ok', "service.{$action}", $message, $payload);
 
-        return $this->ok("Service {$service} berhasil di-{$action}.", $payload);
+        return $this->ok($message, $payload);
     }
 
     public function getClientUsage(string $username): array

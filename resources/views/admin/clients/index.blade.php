@@ -4,44 +4,44 @@
 @section('page_title', 'Pelanggan')
 
 @section('content')
-<div class="flex-between mb-3" style="flex-wrap: wrap;">
+<div class="heading">
     <div>
-        <h1 style="margin: 0; font-size: 1.6rem; font-weight: 800;">Pelanggan</h1>
+        <h1>Pelanggan</h1>
         <p class="text-sm text-muted" style="margin: 2px 0 0;">{{ $clients->total() }} pelanggan terdaftar.</p>
     </div>
-    <button type="button" class="btn btn-primary btn-sm" data-modal-open="modal-add-client">+ Tambah Pelanggan</button>
+    <button type="button" class="btn btn-primary btn-sm" data-modal-open="modal-add-client"><x-icon name="plus" /> Tambah pelanggan</button>
 </div>
 
-<div class="cc-card mb-3">
-    <form method="GET" action="{{ route('admin.clients.index') }}" class="flex-center" style="flex-wrap: wrap;">
-        <input type="text" name="q" value="{{ request('q') }}" class="form-control" style="max-width: 280px;" placeholder="Cari nama atau email...">
-        <select name="status" class="form-control" style="max-width: 170px;">
+<div class="mb-3">
+    <form method="GET" action="{{ route('admin.clients.index') }}" class="filters">
+        <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Cari nama atau email...">
+        <select name="status" class="form-control" onchange="this.form.submit()">
             <option value="">Semua status</option>
             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
             <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Menunggu bayar</option>
             <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>Ditangguhkan</option>
         </select>
-        <select name="package_id" class="form-control" style="max-width: 190px;">
+        <select name="package_id" class="form-control" onchange="this.form.submit()">
             <option value="">Semua paket</option>
             @foreach($packages as $pkg)
                 <option value="{{ $pkg->id }}" {{ request('package_id') == $pkg->id ? 'selected' : '' }}>{{ $pkg->name }}</option>
             @endforeach
         </select>
-        <button type="submit" class="btn btn-sm">Filter</button>
+        <button type="submit" class="sr-only">Filter</button>
         @if(request()->hasAny(['q', 'status', 'package_id']))
             <a href="{{ route('admin.clients.index') }}" class="btn btn-sm">Reset</a>
         @endif
     </form>
 </div>
 
-<div class="cc-card">
+<div>
     <div class="cc-table-wrap">
         <table class="cc-table">
             <thead>
                 <tr>
                     <th>Pelanggan</th>
                     <th>Layanan</th>
-                    <th>Disk terpakai</th>
+                    <th>Disk hosting</th>
                     <th>Aktif sampai</th>
                     <th>Status</th>
                     <th></th>
@@ -52,7 +52,7 @@
                     @php
                         $svcLabels = $client->services->pluck('label')->implode(', ') ?: '-';
                         $diskMb = $client->services->where('type', 'hosting')->sum('disk_used_mb');
-                        $expiresAt = $client->services->first()?->expires_at?->format('d M Y') ?? '-';
+                        $expiresAt = $client->services->first()?->expires_at?->locale('id')->translatedFormat('j M Y') ?? '-';
                         $badgeColor = match($client->status) {
                             'active' => 'green',
                             'suspended' => 'red',

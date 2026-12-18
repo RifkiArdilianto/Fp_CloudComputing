@@ -1,0 +1,697 @@
+.container {
+    width: min(1112px, calc(100% - 48px));
+    margin: auto;
+}
+.pub-nav {
+    background: white;
+    border-bottom: 3px solid;
+}
+.pub-nav .container {
+    min-height: 74px;
+}
+nav,
+.steps {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+.pub-nav a {
+    text-decoration: none;
+}
+.pub-nav nav a:not(.btn):hover {
+    text-decoration: underline;
+}
+footer {
+    border-top: 3px solid #111;
+    font-size: 14px;
+}
+footer .container {
+    min-height: 109px;
+}
+.band {
+    padding: 88px 0 96px;
+    border-bottom: 3px solid;
+}
+.band h2,
+.guest header h1 {
+    font-size: 46px;
+    line-height: 1.12;
+}
+.hero {
+    background: url('../icons/dots.svg') center top;
+    overflow: hidden;
+}
+.hero .container,
+.preview,
+.questions .container {
+    display: grid;
+    grid-template-columns: 540fr 500fr;
+    gap: 72px;
+    align-items: center;
+}
+.intro {
+    gap: 26px;
+}
+.intro h1 {
+    font-size: clamp(46px, 5.65vw, 66px);
+}
+.intro p {
+    font-size: 19px;
+    max-width: 480px;
+}
+.intro .flex-center {
+    gap: 16px;
+}
+.note {
+    font:
+        700 28px/1.2 Caveat,
+        cursive;
+}
+.server-art,
+.plans article,
+.mint .cc-card,
+.comparison {
+    box-shadow: 8px 8px #111;
+}
+.server-art,
+.plans article {
+    position: relative;
+}
+.server-art > .icon {
+    position: absolute;
+    top: -27px;
+    left: -23px;
+}
+.server-art > .icon + .icon {
+    inset: auto 36px -12px auto;
+}
+.containers {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 84px;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.containers > div {
+    border: 2px solid;
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: white;
+}
+.containers .mine {
+    grid-area: 2/1/4/3;
+    background: var(--cc-yellow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-width: 3px;
+    padding: 18px;
+    overflow-wrap: anywhere;
+}
+.mine h2 {
+    font-size: 25px;
+}
+.band .heading {
+    margin-bottom: 44px;
+}
+.band .heading p {
+    margin-top: 12px;
+    font-size: 17px;
+}
+.plans,
+.how,
+.help .grid-3 {
+    gap: 22px;
+}
+.plans article {
+    padding: 32px;
+    gap: 22px;
+    align-items: flex-start;
+}
+.plans h3 {
+    font-size: 24px;
+}
+.plans p {
+    margin-top: -14px;
+    min-height: 23px;
+}
+.plans ul {
+    margin-bottom: auto;
+}
+.price {
+    font-weight: 900;
+    font-size: 42px;
+    line-height: 1.12;
+}
+.plans ul {
+    border-top: 2px solid;
+    list-style: none;
+    padding: 18px 0 0;
+    width: 100%;
+    display: grid;
+    gap: 12px;
+    font-size: 16px;
+}
+.plans li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.plans a {
+    width: 100%;
+}
+.sticker {
+    display: inline-block;
+    padding: 8px 18px;
+    border: 3px solid;
+    border-radius: 14px;
+    box-shadow: 4px 4px #111;
+    font-size: 16px;
+    font-weight: 800;
+    transform: rotate(-3deg);
+}
+.plans .sticker {
+    position: absolute;
+    right: 18px;
+    top: -21px;
+    background: var(--cc-danger);
+    transform: rotate(5deg);
+}
+.preview {
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+}
+.preview > .cc-card {
+    padding: 36px;
+    box-shadow: none;
+}
+.preview .stack {
+    gap: 25px;
+}
+.preview h2,
+.how {
+    margin-bottom: 32px;
+}
+.feature {
+    border-top: 2px solid;
+    display: flex;
+    gap: 18px;
+    padding: 22px 0;
+    font-size: 16px;
+}
+.feature .icon {
+    align-self: start;
+}
+.feature strong {
+    font-size: 18px;
+}
+.feature p {
+    margin-top: 4px;
+}
+.how {
+    margin: 40px 0 0;
+    font-size: 16px;
+}
+.how b {
+    background: var(--cc-blue);
+    border: 2px solid #111;
+    border-radius: 999px;
+    color: white;
+    padding: 5px 15px;
+    display: inline-block;
+    font-size: 13px;
+}
+.how h3,
+.help h3 {
+    margin: 10px 0;
+    font-size: 20px;
+}
+.how .cc-card,
+.help .cc-card,
+.purchase .cc-card,
+.status .cc-card {
+    padding: 28px;
+}
+.questions {
+    border: 0;
+}
+.questions .container {
+    grid-template-columns: 350fr 690fr;
+    align-items: start;
+}
+.questions h2 {
+    margin-bottom: 20px;
+}
+.faq details {
+    border-top: 2px solid;
+    padding: 20px 0;
+    font-size: 16px;
+}
+summary {
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+summary::-webkit-details-marker {
+    display: none;
+}
+.faq p {
+    padding-top: 10px;
+}
+.store-page {
+    padding: 64px 0 88px;
+    font-size: 16px;
+}
+.store-page h1 {
+    font-size: 48px;
+}
+.store-page .heading {
+    margin-bottom: 36px;
+}
+.store-page .heading p {
+    margin-top: 14px;
+    font-size: 18px;
+}
+.comparison {
+    margin-bottom: 38px;
+}
+.comparison table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    white-space: nowrap;
+}
+.comparison :is(td, th) {
+    padding: 16px 24px;
+    font-weight: 600;
+}
+.comparison th {
+    font-weight: 500;
+    font-size: 15px;
+}
+.comparison tr > *:first-child,
+.comparison .popular {
+    background: var(--cc-bg);
+}
+.comparison tr > *:first-child {
+    width: 28%;
+}
+.comparison thead th {
+    padding-block: 24px;
+}
+.comparison h3 {
+    margin-bottom: 6px;
+}
+.comparison .price {
+    font-size: 25px;
+}
+.comparison tbody tr {
+    border-top: 1px solid;
+}
+.help .grid-3 {
+    margin: 56px 0;
+}
+.help .split {
+    gap: 64px;
+    grid-template-columns: 644fr 404fr;
+}
+.help form {
+    gap: 18px;
+    font-size: 15px;
+}
+.help form h3 {
+    margin: 0;
+}
+.guest {
+    display: grid;
+    min-height: 100vh;
+    grid-template-columns: 690fr 750fr;
+}
+.guest header {
+    padding: 48px 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: space-between;
+    border-right: 3px solid #111;
+}
+.guest main {
+    width: min(400px, calc(100% - 48px));
+    margin: auto;
+    color: #111;
+}
+.guest form {
+    gap: 24px;
+}
+.guest.single {
+    display: block;
+    padding: 40px 0;
+}
+.single header {
+    display: block;
+    text-align: center;
+    border: 0;
+    padding: 0;
+    margin-bottom: 46px;
+}
+.single main {
+    width: min(480px, calc(100% - 48px));
+    padding: 40px;
+    font-size: 16px;
+}
+.single h1 {
+    font-size: 34px;
+}
+.single form {
+    gap: 22px;
+}
+.single form a {
+    font-weight: 600;
+}
+.remember,
+.choices {
+    min-height: 44px;
+    font-size: 16px;
+}
+.pub-nav.compact {
+    border-width: 1px;
+}
+.compact .container {
+    min-height: 65px;
+}
+.steps span:has(.yellow) {
+    font-weight: 700;
+}
+.number {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #111;
+    font-size: 14px;
+}
+.purchase {
+    padding: 48px 0 80px;
+}
+.purchase .heading p {
+    font-size: 17px;
+    margin-top: 12px;
+}
+.checkout {
+    grid-template-columns: minmax(0, 1fr) 322px;
+}
+.checkout .stack {
+    gap: 20px;
+}
+.checkout aside.stack {
+    gap: 13px;
+}
+.checkout .form-group {
+    margin: 0;
+}
+.duration {
+    gap: 12px;
+}
+.duration label {
+    border: 2px solid;
+    border-radius: 14px;
+    min-height: 76px;
+    padding: 10px 14px;
+    font-size: 14px;
+}
+.duration label:has(:checked) {
+    background: var(--cc-yellow);
+    box-shadow: var(--cc-shadow-sm);
+}
+.duration input {
+    accent-color: black;
+    width: 18px;
+    height: 18px;
+}
+.choices {
+    gap: 28px;
+}
+input[name='target_domain'] {
+    flex: 1;
+}
+.rule {
+    border-top: 1px solid;
+    padding-top: 20px;
+    margin-top: 7px;
+}
+.payment .stack {
+    gap: 22px;
+}
+.qr {
+    text-align: center;
+    font-size: 16px;
+}
+.qr div,
+.qr img {
+    width: min(280px, 100%);
+    aspect-ratio: 1;
+    object-fit: contain;
+    margin: 2px auto 24px;
+}
+.qr div,
+.dropzone {
+    border: 2px dashed #111;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: var(--cc-bg);
+}
+.dropzone {
+    min-height: 240px;
+    background: white;
+    cursor: pointer;
+    align-content: center;
+    gap: 10px;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+.dropzone:before {
+    content: url('../icons/upload.svg');
+}
+.payment:has([value='qris']:checked) .bank,
+.payment:has([value='bank_transfer']:checked) .qr {
+    display: none;
+}
+.bank {
+    font-size: 16px;
+}
+.status {
+    grid-template-columns: 664fr 420fr;
+    gap: 28px;
+}
+.status > .stack:first-child {
+    padding: 32px;
+    gap: 26px;
+}
+.status .flex-center {
+    min-height: 61px;
+    flex-wrap: nowrap;
+    gap: 18px;
+}
+.status .number {
+    width: 40px;
+    height: 40px;
+}
+@media (max-width: 1100px) {
+    .hero .container,
+    .preview {
+        gap: 32px;
+    }
+    .plans article,
+    .preview > .cc-card {
+        padding: 20px;
+    }
+    .price {
+        font-size: 32px;
+    }
+    .duration {
+        grid-template-columns: 1fr 1fr;
+    }
+    .guest header {
+        padding: 40px;
+    }
+    .guest header h1 {
+        font-size: 38px;
+    }
+}
+@media (max-width: 900px) {
+    .hero .container,
+    .preview,
+    .questions .container,
+    .status,
+    .help .split,
+    .checkout,
+    .plans,
+    .how,
+    .help .grid-3 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 36px;
+    }
+    .server-art {
+        width: min(100%, 500px);
+        margin: auto;
+    }
+    .band,
+    .store-page,
+    .purchase {
+        padding: 48px 0;
+    }
+    .guest {
+        display: block;
+    }
+    .guest header {
+        flex-direction: row;
+        align-items: center;
+        border: 0;
+        gap: 12px;
+        padding: 20px;
+    }
+    .guest header h1 {
+        display: none;
+    }
+    .guest main {
+        margin: 44px auto;
+    }
+    .store-page h1,
+    .band h2 {
+        font-size: 36px;
+    }
+    .mine h2 {
+        font-size: 22px;
+    }
+    footer .container {
+        padding: 32px 0;
+        gap: 24px;
+    }
+    .payment {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 600px) {
+    .container {
+        width: calc(100% - 36px);
+    }
+    .pub-nav .container {
+        justify-content: center;
+        padding: 16px 0;
+    }
+    .pub-nav nav,
+    .steps {
+        width: 100%;
+        justify-content: space-between;
+        gap: 5px;
+        font-size: 13px;
+    }
+    .pub-nav .btn {
+        padding: 6px 12px;
+        font-size: 13px;
+        min-height: 38px;
+    }
+    .intro h1 {
+        font-size: clamp(32px, 10.9vw, 46px);
+    }
+    .intro p {
+        font-size: 17px;
+    }
+    .note {
+        font-size: 24px;
+    }
+    .containers {
+        grid-auto-rows: 65px;
+        gap: 6px;
+    }
+    .containers > div,
+    .containers .mine {
+        padding: 9px;
+        font-size: 12px;
+    }
+    .mine h2 {
+        font-size: 17px;
+    }
+    .server-art .flex-between {
+        font-size: 12px;
+    }
+    .intro .btn {
+        padding: 8px 13px;
+    }
+    .server-art > .icon {
+        left: -14px;
+    }
+    .guest header p {
+        font-size: 12px;
+        text-align: right;
+    }
+    .single main,
+    .purchase .cc-card,
+    .help .cc-card,
+    .status .cc-card {
+        padding: 20px;
+    }
+    .duration label {
+        padding: 8px;
+        gap: 6px;
+        font-size: 12px;
+    }
+    .tabs a,
+    .tabs label {
+        padding: 6px 14px;
+    }
+    .steps .flex-center {
+        gap: 4px;
+    }
+    .choices {
+        gap: 10px;
+    }
+    .store-page h1 {
+        font-size: 32px;
+    }
+}
+
+@media (max-width: 700px) {
+    .comparison table {
+        white-space: normal;
+        font-size: 14px;
+    }
+    .comparison tr > *:first-child {
+        position: sticky;
+        left: 0;
+        width: 136px;
+        min-width: 136px;
+        max-width: 136px;
+        overflow-wrap: anywhere;
+        box-shadow: inset -1px 0 #111;
+        z-index: 1;
+    }
+    .comparison :is(td, th) {
+        padding: 12px;
+        font-size: 14px;
+        min-width: 175px;
+    }
+    .comparison .price {
+        display: block;
+        font-size: 21px;
+    }
+    .comparison .btn {
+        min-height: 40px;
+    }
+    .comparison {
+        scroll-snap-type: x proximity;
+        scroll-padding-left: 136px;
+    }
+    .comparison thead th:not(:first-child) {
+        scroll-snap-align: start;
+    }
+}

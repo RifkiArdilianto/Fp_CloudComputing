@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Contracts\ServerManagerInterface;
 use App\Http\Controllers\Controller;
 use App\Models\Domain;
+use App\Models\ProvisioningLog;
 use App\Models\ServerSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,7 +97,13 @@ class WebsiteController extends Controller
         $database = $request->user()->databases()->where('domain_id', $domain->id)->first();
         $ftpAccount = $request->user()->ftpAccounts()->first();
 
-        return view('client.websites.show', compact('domain', 'database', 'ftpAccount'));
+        $domainErrors = ProvisioningLog::query()
+            ->where('user_id', $request->user()->id)
+            ->where('level', 'error')
+            ->where('payload->domain', $domain->domain)
+            ->latest()->limit(5)->get();
+
+        return view('client.websites.show', compact('domain', 'database', 'ftpAccount', 'domainErrors'));
     }
 
     public function update(Request $request, Domain $domain, ServerManagerInterface $server): RedirectResponse

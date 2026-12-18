@@ -1,74 +1,45 @@
 @php
     $user = auth()->user();
-    $isAdmin = $user && $user->isAdmin();
-    $vpsEnabled = (bool) ($setting?->feature_vps_enabled ?? config('services.panel.features.vps', false));
-    $driver = $setting?->driver ?? config('services.panel.driver', 'mock');
+    $admin = $user->isAdmin();
+    $links = $admin ? [
+        ['home','Ringkasan','dashboard'], ['users','Pelanggan','clients.index'],
+        ['bill','Pesanan dan paket','orders-packages.index'], ['server','Server','server.index'],
+        ['chat','Tiket bantuan','tickets.index'], ['gear','Pengaturan','settings.index']
+    ] : [
+        ['home','Ringkasan','dashboard'], ['globe','Website','websites.index'],
+        ['folder','File dan FTP','files.index'], ['db','Database','databases.index'],
+        ['box','VPS','vps.index'], ['bill','Tagihan','invoices.index'],
+        ['chat','Bantuan','tickets.index'], ['user','Akun','account.index']
+    ];
 @endphp
-
 <aside id="panel-sidebar" class="panel-sidebar">
-    <div>
-        <div class="flex-between" style="padding: 4px 6px;">
-            <a href="{{ $isAdmin ? route('admin.dashboard') : route('client.dashboard') }}" class="brand-logo" style="color: #FFFFFF;">
-                <span class="brand-mark">cc</span>
-                <span>cloudcuy</span>
+    <div class="flex-between"><x-logo /><small>{{ $admin ? 'Admin' : 'User' }}</small></div>
+    <nav>
+        @foreach($links as [$icon,$label,$route])
+            @continue($icon === 'box' && !($setting?->feature_vps_enabled ?? config('services.panel.features.vps')))
+            @php
+                $prefix = $admin ? 'admin.' : 'client.';
+                $active = request()->routeIs($prefix.explode('.', $route)[0].'*');
+            @endphp
+            <a href="{{ route($prefix.$route) }}" @if($active) aria-current="page" @endif>
+                <x-icon :name="($admin && !$active ? 'admin-' : '').$icon" />{{ $label }}
             </a>
-            <x-status-badge color="yellow">{{ $isAdmin ? 'Admin' : 'User' }}</x-status-badge>
-        </div>
-
-        <nav class="sidebar-nav">
-            @if($isAdmin)
-                <div class="sidebar-section">Utama</div>
-                <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">Ringkasan</a>
-                <a href="{{ route('admin.clients.index') }}" class="sidebar-link {{ request()->routeIs('admin.clients.*') ? 'active' : '' }}">Pelanggan</a>
-                <a href="{{ route('admin.orders-packages.index') }}" class="sidebar-link {{ request()->routeIs('admin.orders-packages.*') ? 'active' : '' }}">Pesanan &amp; Paket</a>
-
-                <div class="sidebar-section">Infrastruktur</div>
-                <a href="{{ route('admin.server.index') }}" class="sidebar-link {{ request()->routeIs('admin.server.index') ? 'active' : '' }}">Server</a>
-                <a href="{{ route('admin.server.logs') }}" class="sidebar-link {{ request()->routeIs('admin.server.logs') ? 'active' : '' }}">Log Server</a>
-
-                <div class="sidebar-section">Layanan</div>
-                <a href="{{ route('admin.tickets.index') }}" class="sidebar-link {{ request()->routeIs('admin.tickets.*') ? 'active' : '' }}">Tiket Bantuan</a>
-                <a href="{{ route('admin.settings.index') }}" class="sidebar-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">Pengaturan</a>
-            @else
-                <div class="sidebar-section">Panel Hosting</div>
-                <a href="{{ route('client.dashboard') }}" class="sidebar-link {{ request()->routeIs('client.dashboard') ? 'active' : '' }}">Ringkasan</a>
-                <a href="{{ route('client.websites.index') }}" class="sidebar-link {{ request()->routeIs('client.websites.*') ? 'active' : '' }}">Website</a>
-                <a href="{{ route('client.files.index') }}" class="sidebar-link {{ request()->routeIs('client.files.*') ? 'active' : '' }}">File dan FTP</a>
-                <a href="{{ route('client.databases.index') }}" class="sidebar-link {{ request()->routeIs('client.databases.*') ? 'active' : '' }}">Database</a>
-                @if($vpsEnabled)
-                    <a href="{{ route('client.vps.index') }}" class="sidebar-link {{ request()->routeIs('client.vps.*') ? 'active' : '' }}">VPS</a>
-                @endif
-
-                <div class="sidebar-section">Billing &amp; Akun</div>
-                <a href="{{ route('client.invoices.index') }}" class="sidebar-link {{ request()->routeIs('client.invoices.*') ? 'active' : '' }}">Tagihan</a>
-                <a href="{{ route('client.tickets.index') }}" class="sidebar-link {{ request()->routeIs('client.tickets.*') ? 'active' : '' }}">Bantuan</a>
-                <a href="{{ route('client.account.index') }}" class="sidebar-link {{ request()->routeIs('client.account.*') ? 'active' : '' }}">Akun</a>
-            @endif
-        </nav>
-    </div>
-
-    <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.18);">
-        @if($isAdmin)
-            <div style="background: rgba(0,0,0,0.22); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.76rem;">
-                <div style="font-weight: 700; color: #A7F3D0; margin-bottom: 4px;">STATUS NODE LXD</div>
-                <div>Node: <strong>{{ $setting?->node_name ?? 'hosting-server' }}</strong></div>
-                <div>IP: <span class="font-mono">{{ $setting?->node_ip ?? '10.153.204.112' }}</span></div>
-                <div class="mt-1">
-                    <span style="color: #4ADE80;">●</span> {{ $driver === 'api' ? 'Live API Mode' : 'Mock Mode' }}
-                </div>
-            </div>
-        @endif
-
-        <div class="text-xs" style="color: #D1FAE5;">
-            <div style="font-weight: 700; color: #FFFFFF;">{{ $user?->name }}</div>
-            <div>{{ $user?->email }}</div>
-        </div>
-
-        <form action="{{ route('logout') }}" method="POST" class="mt-2">
+        @endforeach
+    </nav>
+    <div class="sidebar-footer">
+        <form class="flex-between" method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" class="btn btn-sm btn-block" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);">
-                Keluar
-            </button>
+            <div class="sidebar-account">
+                <div class="sidebar-name">
+                    <span title="{{ $user->name }}">{{ $user->name }}</span>
+                    @if($admin)
+                        <x-server-mode :setting="$setting" />
+                    @endif
+                </div>
+                <small>{{ $user->email }}</small>
+            </div>
+            <button aria-label="Keluar" title="Keluar"><x-icon :name="$admin ? 'admin-out' : 'out'" /></button>
         </form>
     </div>
 </aside>
+<button class="dismiss" aria-label="Tutup menu"></button>

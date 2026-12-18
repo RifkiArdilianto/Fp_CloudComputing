@@ -51,6 +51,18 @@ class ServerSetting extends Model
         }
     }
 
+    public function recordConnectionCheck(bool $connected): void
+    {
+        if ($this->driver !== 'api') {
+            return;
+        }
+
+        $this->update([
+            'last_ping_status' => $connected ? 'online' : 'unreachable',
+            'last_ping_at' => now(),
+        ]);
+    }
+
     public function setPlainApiToken(?string $token): void
     {
         $this->api_token_encrypted = filled($token) ? Crypt::encryptString($token) : null;

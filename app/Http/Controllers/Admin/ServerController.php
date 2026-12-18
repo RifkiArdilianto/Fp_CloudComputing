@@ -19,7 +19,9 @@ class ServerController extends Controller
     {
         $setting = ServerSetting::current();
         $vpsEnabled = (bool) ($setting?->feature_vps_enabled ?? config('services.panel.features.vps', false));
-        $metrics = $server->getServerMetrics()['data'] ?? [];
+        $metricsResponse = $server->getServerMetrics();
+        $setting?->recordConnectionCheck($metricsResponse['success']);
+        $metrics = $metricsResponse['success'] ? $metricsResponse['data'] : [];
         $containers = $vpsEnabled ? VpsContainer::query()->with('user')->latest()->get() : collect();
         $clients = User::query()->where('role', 'client')->orderBy('name')->get();
         $vpsPackages = HostingPackage::query()->where('type', 'vps')->orderBy('sort_order')->get();
@@ -70,7 +72,7 @@ class ServerController extends Controller
             'ip_address' => $container->ip_address,
         ]);
 
-        return back()->with($res['success'] ? 'success' : 'error', $res['message']);
+        return redirect()->route('admin.server.index')->with($res['success'] ? 'success' : 'error', $res['message']);
     }
 
     public function manageContainer(Request $request, VpsContainer $container, ServerManagerInterface $server): RedirectResponse

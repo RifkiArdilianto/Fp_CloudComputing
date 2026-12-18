@@ -125,6 +125,13 @@ class RemoteApiServerManager implements ServerManagerInterface
 
     public function uploadFile(string $username, string $path, string $localFilePath): array
     {
+        if ($urlError = $this->validateBaseUrl()) {
+            return $this->fail($urlError, 422, 'file-manager', 'file.upload', [
+                'username' => $username,
+                'path' => $path,
+            ]);
+        }
+
         $url = rtrim($this->baseUrl, '/') . '/files/upload';
 
         try {
@@ -162,6 +169,35 @@ class RemoteApiServerManager implements ServerManagerInterface
         return $this->request('delete', '/files', ['username' => $username, 'path' => $path], 15, 'file-manager', 'file.delete');
     }
 
+    public static function isHttpsUrl(?string $url): bool
+    {
+        if (blank($url)) {
+            return false;
+        }
+
+        $trimmed = trim($url);
+        $scheme = parse_url($trimmed, PHP_URL_SCHEME);
+        $host = parse_url($trimmed, PHP_URL_HOST);
+
+        return is_string($scheme)
+            && strtolower($scheme) === 'https'
+            && is_string($host)
+            && $host !== '';
+    }
+
+    private function validateBaseUrl(): ?string
+    {
+        if (blank($this->baseUrl)) {
+            return 'URL Server Agent belum dikonfigurasi.';
+        }
+
+        if (app()->isProduction() && ! self::isHttpsUrl($this->baseUrl)) {
+            return 'SERVER_API_URL wajib menggunakan HTTPS (https://) saat mode API di lingkungan produksi.';
+        }
+
+        return null;
+    }
+
     private function client(int $timeout): PendingRequest
     {
         return Http::withToken($this->token)
@@ -171,8 +207,8 @@ class RemoteApiServerManager implements ServerManagerInterface
 
     private function request(string $method, string $endpoint, array $payload, int $timeout, string $service, string $action): array
     {
-        if (blank($this->baseUrl)) {
-            return $this->fail('URL Server Agent belum dikonfigurasi.', 422, $service, $action, $payload);
+        if ($urlError = $this->validateBaseUrl()) {
+            return $this->fail($urlError, 422, $service, $action, $payload);
         }
 
         $url = rtrim($this->baseUrl, '/') . $endpoint;
@@ -190,6 +226,10 @@ class RemoteApiServerManager implements ServerManagerInterface
 
     private function formatResponse(int $status, array $body, string $service, string $action, array $payload): array
     {
+        if (in_array($action, ['agent.ping', 'agent.metrics'], true) && $status >= 200 && $status < 300 && $body === []) {
+            return $this->fail('Respons Server Agent tidak valid.', 502, $service, $action, $payload);
+        }
+
         if (in_array($status, [404, 501], true)) {
             return $this->fail(
                 $body['message'] ?? 'Layanan atau endpoint ini belum tersedia di node server.',

@@ -1,38 +1,25 @@
+@php
+    $admin = $isAdminLogin ?? false;
+    $single = $admin || request()->routeIs('password.request');
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Masuk — cloudcuy')</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title')</title>
     <link rel="stylesheet" href="{{ asset('assets/css/cloudcuy.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/store.css') }}">
 </head>
-<body>
-    <div class="guest-split">
-        <div class="guest-left">
-            <div>
-                <a href="{{ route('home') }}" class="brand-logo" style="color: #FFFFFF;">
-                    <span class="brand-mark">cc</span>
-                    <span>cloudcuy</span>
-                </a>
-                <h1 style="font-size: 2.3rem; line-height: 1.15; margin-top: 64px; font-weight: 800; max-width: 380px;">
-                    Website, database, dan tagihan, satu panel aja.
-                </h1>
-                <p class="mt-2" style="color: #D1FAE5; max-width: 380px;">
-                    Kelola domain, file website, database MariaDB, hingga tagihan hosting tanpa perlu hafal perintah Linux.
-                </p>
-            </div>
-            <div class="text-xs" style="color: #A7F3D0;">
-                cloudcuy.my.id • OpenLiteSpeed + MariaDB + Pure-FTPd + Cloudflare Tunnel
-            </div>
-        </div>
-
-        <div class="guest-right">
-            <div class="guest-card">
-                @yield('content')
-            </div>
-        </div>
-    </div>
-
+<body class="guest {{ $single ? 'single' : '' }} {{ $admin ? 'green' : ($single ? 'sky' : '') }}">
+    <header class="{{ $single ? '' : 'green' }}">
+        <x-logo />
+        @unless($single)
+            <h1>Website,<br>database,<br>dan tagihan,<br><mark>satu panel aja.</mark></h1>
+            <p>Pengelola server? <a href="{{ route('login', ['as'=>'admin']) }}">Masuk sebagai admin</a></p>
+        @endunless
+    </header>
+    <main class="{{ $single ? 'cc-card' : '' }}">@yield('content')</main>
     <x-toast />
     <script src="{{ asset('assets/js/cloudcuy.js') }}"></script>
 </body>

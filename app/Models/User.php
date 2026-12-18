@@ -35,6 +35,11 @@ class User extends Authenticatable
         return $this->role === 'client';
     }
 
+    public function isSuspended(): bool
+    {
+        return in_array($this->status, ['suspended', 'banned'], true);
+    }
+
     public function services(): HasMany
     {
         return $this->hasMany(ClientService::class);

@@ -10,14 +10,14 @@
     $maxFtp = $service?->package?->max_ftp_accounts ?? 1;
 @endphp
 
-<div class="flex-between mb-3" style="flex-wrap: wrap;">
+<div class="heading">
     <div>
-        <h1 style="margin: 0; font-size: 1.6rem; font-weight: 800;">File dan FTP</h1>
-        <p class="text-sm text-muted" style="margin: 2px 0 0;">Disk terpakai {{ $diskUsedGb }} dari {{ $diskTotalGb }} GB.</p>
+        <h1>File dan FTP</h1>
+        <p class="text-sm text-muted">Disk terpakai {{ $diskUsedGb }} dari {{ $diskTotalGb }} GB.</p>
     </div>
     <div class="flex-center">
-        <button type="button" class="btn btn-sm" data-modal-open="modal-new-folder">Folder baru</button>
-        <button type="button" class="btn btn-primary btn-sm" data-modal-open="modal-upload-file">Upload file</button>
+        <button type="button" class="btn" data-modal-open="modal-new-folder">Folder baru</button>
+        <button type="button" class="btn btn-primary" data-modal-open="modal-upload-file"><x-icon name="upload-small" />Upload file</button>
     </div>
 </div>
 
@@ -36,10 +36,10 @@
     </div>
 @endif
 
-<div class="cc-card mb-3">
+<div class="mb-3">
     <div class="flex-between mb-2">
         <div class="text-sm">
-            Direktori saat ini: <strong class="font-mono">{{ $path }}</strong>
+            <a href="{{ route('client.files.index') }}">Semua website</a> <strong class="font-mono">{{ $path }}</strong>
         </div>
         @if($path !== '/')
             <a href="{{ route('client.files.index', ['path' => dirname($path) === '\\' ? '/' : dirname($path)]) }}" class="btn btn-sm">← Naik 1 folder</a>
@@ -53,7 +53,7 @@
                     <th>Nama</th>
                     <th>Ukuran</th>
                     <th>Diubah</th>
-                    <th>Aksi</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -63,7 +63,7 @@
                     @endphp
                     <tr>
                         <td>
-                            <strong>{{ $item['type'] === 'dir' ? '📁' : '📄' }} {{ $item['name'] }}</strong>
+                            <span class="flex-center"><x-icon :name="$item['type'] === 'dir' ? 'directory' : 'file'" />{{ $item['name'] }}</span>
                         </td>
                         <td class="text-sm text-muted">{{ $item['size'] ?? '-' }}</td>
                         <td class="text-sm text-muted">{{ $item['modified_at'] ?? '-' }}</td>
@@ -74,16 +74,11 @@
                                 @else
                                     <a href="{{ route('client.files.index', ['path' => $path, 'edit' => $itemPath]) }}" class="btn btn-sm">Edit</a>
                                 @endif
-                                <button type="button" class="btn btn-sm" data-modal-open="modal-rename-{{ md5($itemPath) }}">Rename</button>
-                                <form action="{{ route('client.files.delete') }}" method="POST" onsubmit="return confirm('Hapus {{ $item['name'] }}?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <input type="hidden" name="target_path" value="{{ $itemPath }}">
-                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
-                                </form>
+                                <button type="button" class="btn btn-sm" data-modal-open="modal-rename-{{ md5($itemPath) }}" aria-label="Opsi file">•••</button>
+
                             </div>
 
-                            <x-modal id="modal-rename-{{ md5($itemPath) }}" title="Rename {{ $item['name'] }}">
+                            <x-modal id="modal-rename-{{ md5($itemPath) }}" title="Kelola {{ $item['name'] }}">
                                 <form action="{{ route('client.files.rename') }}" method="POST">
                                     @csrf
                                     @method('PATCH')
@@ -93,6 +88,12 @@
                                         <input type="text" name="new_name" value="{{ $item['name'] }}" class="form-control" required>
                                     </div>
                                     <button type="submit" class="btn btn-primary btn-block">Simpan Nama</button>
+                                </form>
+                                <form class="mt-2" action="{{ route('client.files.delete') }}" method="POST" onsubmit="return confirm('Hapus item ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <input type="hidden" name="target_path" value="{{ $itemPath }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
                                 </form>
                             </x-modal>
                         </td>
@@ -105,15 +106,15 @@
     </div>
 </div>
 
-<div class="cc-card">
+<div>
     <div class="flex-between mb-2" style="flex-wrap: wrap;">
         <div>
-            <h3 style="margin: 0;">Akun FTP</h3>
-            <div class="text-xs text-muted">
+            <h3>Akun FTP</h3>
+            <div class="text-sm text-muted">
                 Server: <strong class="font-mono">ftp.{{ $setting?->primary_domain ?? 'cloudcuy.my.id' }}</strong>, port <strong>21</strong> • {{ $ftpAccounts->count() }} dari {{ $maxFtp }} akun terpakai.
             </div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" data-modal-open="modal-add-ftp">+ Buat akun FTP</button>
+        <button type="button" class="btn btn-sm" data-modal-open="modal-add-ftp"><x-icon name="plus" /> Buat akun FTP</button>
     </div>
 
     <div class="cc-table-wrap">

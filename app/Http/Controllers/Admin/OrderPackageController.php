@@ -160,7 +160,7 @@ class OrderPackageController extends Controller
 
         HostingPackage::query()->create($data);
 
-        return back()->with('success', "Paket {$data['name']} berhasil ditambahkan.");
+        return redirect()->route('admin.orders-packages.index')->with('success', "Paket {$data['name']} berhasil ditambahkan.");
     }
 
     public function updatePackage(Request $request, HostingPackage $package): RedirectResponse
@@ -171,11 +171,16 @@ class OrderPackageController extends Controller
 
         $package->update($data);
 
-        return back()->with('success', "Paket {$package->name} berhasil diperbarui.");
+        return redirect()->route('admin.orders-packages.index')->with('success', "Paket {$package->name} berhasil diperbarui.");
     }
 
     private function validatePackage(Request $request): array
     {
+        if ($request->has('disk_gb')) {
+            $request->validate(['disk_gb' => ['required', 'numeric', 'min:0.25']]);
+            $request->merge(['disk_mb' => (int) round($request->float('disk_gb') * 1024)]);
+        }
+
         return $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'type' => ['required', 'in:hosting,vps'],

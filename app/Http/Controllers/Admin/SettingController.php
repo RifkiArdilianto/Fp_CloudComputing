@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Contracts\ServerManagerInterface;
 use App\Http\Controllers\Controller;
 use App\Models\ServerSetting;
+use App\Services\Server\RemoteApiServerManager;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,9 +22,20 @@ class SettingController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        $isApiInProduction = $request->input('driver') === 'api' && app()->isProduction();
+
         $data = $request->validate([
             'driver' => ['required', 'in:mock,api'],
-            'api_url' => ['nullable', 'url', 'max:255'],
+            'api_url' => [
+                $isApiInProduction ? 'required' : 'nullable',
+                'url',
+                'max:255',
+                function (string $attribute, mixed $value, Closure $fail) use ($isApiInProduction): void {
+                    if ($isApiInProduction && ! RemoteApiServerManager::isHttpsUrl(is_string($value) ? $value : null)) {
+                        $fail('Server API URL wajib menggunakan https:// saat mode LIVE API di lingkungan produksi.');
+                    }
+                },
+            ],
             'api_token' => ['nullable', 'string', 'max:500'],
             'node_name' => ['required', 'string', 'max:80'],
             'node_ip' => ['required', 'string', 'max:45'],
@@ -64,6 +77,11 @@ class SettingController extends Controller
             $setting->setPlainApiToken($data['api_token']);
         }
 
+        if ($setting->isDirty(['driver', 'api_url', 'api_token_encrypted'])) {
+            $setting->last_ping_status = null;
+            $setting->last_ping_at = null;
+        }
+
         if ($request->hasFile('qris_image')) {
             $setting->qris_image_path = $request->file('qris_image')->store('qris', 'public');
         }
@@ -75,15 +93,9 @@ class SettingController extends Controller
 
     public function testConnection(ServerManagerInterface $server): RedirectResponse
     {
-        $res = $server->ping();
-
         $setting = ServerSetting::current();
-        if ($setting) {
-            $setting->update([
-                'last_ping_status' => $res['success'] ? 'online' : 'unreachable',
-                'last_ping_at' => now(),
-            ]);
-        }
+        $res = $server->ping();
+        $setting?->recordConnectionCheck($res['success']);
 
         return back()
             ->with($res['success'] ? 'success' : 'error', $res['message'])

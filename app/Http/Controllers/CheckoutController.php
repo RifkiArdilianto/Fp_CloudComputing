@@ -33,7 +33,13 @@ class CheckoutController extends Controller
                 ->with('info', 'Paket VPS saat ini sedang dinonaktifkan.');
         }
 
-        return view('public.checkout', compact('package', 'setting'));
+        $packages = HostingPackage::query()
+            ->where('is_visible', true)
+            ->where('type', $package->type)
+            ->orderBy('sort_order')
+            ->get();
+
+        return view('public.checkout', compact('package', 'setting', 'packages'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -74,7 +80,7 @@ class CheckoutController extends Controller
                 : $raw;
         }
 
-        $invoice = DB::transaction(function () use ($request, $validated, $package, $isVps, $targetDomain) {
+        $invoice = DB::transaction(function () use ($request, $validated, $package, $isVps, $targetDomain, $setting) {
             $user = $request->user();
 
             if (! $user) {

@@ -14,6 +14,8 @@ class AuthController extends Controller
 {
     public function showLogin(Request $request): View
     {
+        $this->invalidateAuthenticatedSession($request);
+
         return view('auth.login', [
             'isAdminLogin' => $request->query('as') === 'admin',
         ]);
@@ -34,9 +36,19 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
-        $request->session()->regenerate();
-
         $user = $request->user();
+
+        if ($user && $user->isSuspended()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withErrors(['email' => 'Akun Anda sedang ditangguhkan oleh admin. Silakan hubungi tim bantuan.'])
+                ->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
 
         if ($user->isAdmin()) {
             return redirect()->intended(route('admin.dashboard'));
@@ -45,8 +57,10 @@ class AuthController extends Controller
         return redirect()->intended(route('client.dashboard'));
     }
 
-    public function showRegister(): View
+    public function showRegister(Request $request): View
     {
+        $this->invalidateAuthenticatedSession($request);
+
         return view('auth.register');
     }
 
@@ -79,8 +93,10 @@ class AuthController extends Controller
             ->with('success', 'Akun berhasil dibuat. Selamat datang di cloudcuy!');
     }
 
-    public function showForgotPassword(): View
+    public function showForgotPassword(Request $request): View
     {
+        $this->invalidateAuthenticatedSession($request);
+
         return view('auth.forgot-password');
     }
 
@@ -95,10 +111,19 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $this->invalidateAuthenticatedSession($request);
+
+        return redirect()->route('login')->with('info', 'Kamu telah keluar dari panel.');
+    }
+
+    private function invalidateAuthenticatedSession(Request $request): void
+    {
+        if (! Auth::check()) {
+            return;
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
-        return redirect()->route('login')->with('info', 'Kamu telah keluar dari panel.');
     }
 }

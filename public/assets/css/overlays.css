@@ -1,0 +1,40 @@
+/* Toast & Modal */
+.cc-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 60;
+    max-width: 380px;
+    background: var(--cc-surface);
+    border: 2px solid var(--cc-border);
+    box-shadow: var(--cc-shadow);
+    border-radius: var(--cc-radius-sm);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.cc-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.55);
+    z-index: 70;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+.cc-modal-backdrop.open {
+    display: flex;
+}
+.cc-modal {
+    width: 100%;
+    max-width: 560px;
+    background: var(--cc-surface);
+    border: 2px solid var(--cc-border);
+    border-radius: var(--cc-radius);
+    box-shadow: 6px 6px 0px var(--cc-border);
+    padding: 22px;
+    max-height: 90vh;
+    overflow-y: auto;
+}

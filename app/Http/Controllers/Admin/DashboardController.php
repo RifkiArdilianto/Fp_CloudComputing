@@ -6,6 +6,7 @@ use App\Contracts\ServerManagerInterface;
 use App\Http\Controllers\Controller;
 use App\Models\ClientService;
 use App\Models\Invoice;
+use App\Models\ServerSetting;
 use App\Models\User;
 use Illuminate\View\View;
 
@@ -13,8 +14,10 @@ class DashboardController extends Controller
 {
     public function index(ServerManagerInterface $server): View
     {
+        $setting = ServerSetting::current();
         $metricsResponse = $server->getServerMetrics();
-        $metrics = $metricsResponse['data'] ?? [];
+        $setting?->recordConnectionCheck($metricsResponse['success']);
+        $metrics = $metricsResponse['success'] ? $metricsResponse['data'] : [];
 
         $totalClients = User::query()->where('role', 'client')->count();
         $activeClients = User::query()->where('role', 'client')->where('status', 'active')->count();
@@ -52,7 +55,20 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $start = now()->startOfMonth()->subMonths(3);
+        $payments = Invoice::query()->where('status', 'paid')
+            ->whereBetween('paid_at', [$start, now()])
+            ->get(['paid_at', 'amount'])
+            ->groupBy(fn (Invoice $invoice) => $invoice->paid_at->format('Y-m'));
+
+        $revenue = collect(range(0, 3))->mapWithKeys(function (int $offset) use ($start, $payments): array {
+            $month = $start->copy()->addMonths($offset);
+
+            return [$month->locale('id')->translatedFormat('M') => $payments->get($month->format('Y-m'), collect())->sum('amount')];
+        });
+
         return view('admin.dashboard', compact(
+            'revenue',
             'metrics',
             'totalClients',
             'activeClients',

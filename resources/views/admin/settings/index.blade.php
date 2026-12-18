@@ -4,17 +4,10 @@
 @section('page_title', 'Pengaturan')
 
 @section('content')
-<div class="flex-between mb-3" style="flex-wrap: wrap;">
-    <div>
-        <h1 style="margin: 0; font-size: 1.6rem; font-weight: 800;">Pengaturan</h1>
-        <p class="text-sm text-muted" style="margin: 2px 0 0;">Koneksi server fisik, pembayaran, kontak, dan aturan layanan.</p>
-    </div>
-    <form action="{{ route('admin.settings.test-connection') }}" method="POST">
-        @csrf
-        <button type="submit" class="btn btn-primary btn-sm">Test Connection (Ping Server)</button>
-    </form>
+<div class="heading">
+    <div><h1>Pengaturan</h1><p>Pembayaran, kontak, aturan layanan, dan koneksi server.</p></div>
+    <button form="settings" class="btn btn-primary">Simpan semua</button>
 </div>
-
 @if(session('ping_result'))
     @php $ping = session('ping_result'); @endphp
     <div class="cc-card mb-3" style="background: {{ $ping['success'] ? 'var(--cc-green-soft)' : 'var(--cc-danger-soft)' }};">
@@ -28,19 +21,58 @@
     </div>
 @endif
 
-<form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data">
+<form id="settings" class="stack" action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data">
     @csrf
     @method('PUT')
-
-    <div class="grid-2" style="align-items: start;">
-        <div class="cc-card">
-            <h3 style="margin: 0 0 12px;">Koneksi Server Fisik (Mock vs Live API)</h3>
+    <div class="split detail">
+        <section class="cc-card">
+            <h3 class="mb-2">Pembayaran</h3>
+            <div class="billing-settings">
+                <label class="qr-upload">
+                    <input class="sr-only" type="file" name="qris_image" accept="image/*" onchange="if(this.files[0]) this.nextElementSibling.textContent=this.files[0].name">
+                    <span>
+                        @if($setting->qris_image_path)
+                            <img src="{{ asset('storage/'.$setting->qris_image_path) }}" alt="Ganti gambar QRIS">
+                        @else
+                            Gambar QRIS
+                        @endif
+                    </span>
+                </label>
+                <div>
+                    <x-field label="Nama bank" name="bank_name" :value="$setting->bank_name" />
+                    <x-field label="Nomor rekening" name="bank_account_number" :value="$setting->bank_account_number" />
+                    <x-field label="Atas nama" name="bank_account_holder" :value="$setting->bank_account_holder" />
+                </div>
+            </div>
+        </section>
+        <section class="cc-card">
+            <h3 class="mb-2">Kontak</h3>
+            <x-field label="Email bantuan" type="email" name="support_email" :value="$setting->support_email ?? 'admin@cloudcuy.my.id'" required />
+            <x-field label="WhatsApp admin" name="support_whatsapp" :value="$setting->support_whatsapp" />
+            <x-field label="Domain utama" name="primary_domain" :value="$setting->primary_domain ?? 'cloudcuy.my.id'" required />
+        </section>
+    </div>
+    <section class="cc-card stack">
+        <h3>Aturan layanan</h3>
+        <div class="grid-2">
+            <x-field label="Tagihan dikirim sebelum jatuh tempo (hari)" type="number" name="invoice_reminder_days" :value="$setting->invoice_reminder_days ?? 7" min="1" max="30" required />
+            <x-field label="Ditangguhkan setelah telat (hari)" type="number" name="suspend_grace_days" :value="$setting->suspend_grace_days ?? 3" min="1" max="30" required />
+        </div>
+        <label class="flex-center"><input type="checkbox" name="send_email_reminders" value="1" @checked($setting->send_email_reminders)>Kirim pengingat lewat email</label>
+    </section>
+    @php
+        $driver = $setting->driver ?: config('services.panel.driver', 'mock');
+    @endphp
+    <details @if($errors->any() || !$setting->exists || session('ping_result') || ($driver === 'api' && $setting->last_ping_status !== 'online')) open @endif class="cc-card">
+        <summary>Koneksi server dan DNS · {{ $driver === 'api' ? 'Live Server' : 'Mock Mode' }}</summary>
+        <div class="mt-3" id="koneksi-server">
             <div class="form-group">
-                <label class="form-label">Mode Driver</label>
-                <select name="driver" class="form-control">
-                    <option value="mock" {{ $setting->driver === 'mock' ? 'selected' : '' }}>MOCK (Simulasi Lokal Windows)</option>
-                    <option value="api" {{ $setting->driver === 'api' ? 'selected' : '' }}>LIVE API (Server Fisik Ubuntu)</option>
+                <label class="form-label" for="server-driver">Mode server</label>
+                <select id="server-driver" name="driver" class="form-control">
+                    <option value="mock" @selected(old('driver', $driver) === 'mock')>Mock Mode (simulasi lokal)</option>
+                    <option value="api" @selected(old('driver', $driver) === 'api')>Live Server (server fisik)</option>
                 </select>
+                <div class="form-hint">Simpan perubahan sebelum mengetes koneksi. Di Live Server, perintah dikirim ke server fisik.</div>
             </div>
             <div class="form-group">
                 <label class="form-label">Server API URL</label>
@@ -71,78 +103,20 @@
                     <span>Aktifkan PowerDNS di Service Stack</span>
                 </label>
             </div>
-        </div>
 
-        <div class="cc-card">
-            <h3 style="margin: 0 0 12px;">Kontak &amp; Domain Utama</h3>
-            <div class="form-group">
-                <label class="form-label">Domain utama</label>
-                <input type="text" name="primary_domain" value="{{ old('primary_domain', $setting->primary_domain ?? 'cloudcuy.my.id') }}" class="form-control" required>
+            <div class="grid-2 mt-3">
+                <x-field label="Nameserver 1" name="nameserver_1" :value="$setting->nameserver_1 ?? 'ns1.cloudcuy.my.id'" required />
+                <x-field label="Nameserver 2" name="nameserver_2" :value="$setting->nameserver_2 ?? 'ns2.cloudcuy.my.id'" required />
             </div>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label class="form-label">Nameserver 1</label>
-                    <input type="text" name="nameserver_1" value="{{ old('nameserver_1', $setting->nameserver_1 ?? 'ns1.cloudcuy.my.id') }}" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Nameserver 2</label>
-                    <input type="text" name="nameserver_2" value="{{ old('nameserver_2', $setting->nameserver_2 ?? 'ns2.cloudcuy.my.id') }}" class="form-control" required>
-                </div>
-            </div>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label class="form-label">Email bantuan</label>
-                    <input type="email" name="support_email" value="{{ old('support_email', $setting->support_email ?? 'admin@cloudcuy.my.id') }}" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">WhatsApp admin</label>
-                    <input type="text" name="support_whatsapp" value="{{ old('support_whatsapp', $setting->support_whatsapp) }}" class="form-control">
-                </div>
+            <div class="flex-center mt-3">
+                <button type="submit" class="btn btn-primary">Simpan semua</button>
+                <button form="ping" class="btn">Tes koneksi tersimpan</button>
+                @if($driver === 'api' && $setting->last_ping_at && in_array($setting->last_ping_status, ['online', 'unreachable'], true))
+                    <small>{{ $setting->last_ping_status === 'online' ? 'Terhubung' : 'Gagal terhubung' }} · {{ $setting->last_ping_at->format('d/m/Y H:i') }}</small>
+                @endif
             </div>
         </div>
-    </div>
-
-    <div class="grid-2 mt-3" style="align-items: start;">
-        <div class="cc-card">
-            <h3 style="margin: 0 0 12px;">Pembayaran</h3>
-            <div class="form-group">
-                <label class="form-label">Gambar QRIS</label>
-                <input type="file" name="qris_image" class="form-control" accept="image/*">
-            </div>
-            <div class="grid-3">
-                <div class="form-group">
-                    <label class="form-label">Nama bank</label>
-                    <input type="text" name="bank_name" value="{{ old('bank_name', $setting->bank_name) }}" class="form-control">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Nomor rekening</label>
-                    <input type="text" name="bank_account_number" value="{{ old('bank_account_number', $setting->bank_account_number) }}" class="form-control">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Atas nama</label>
-                    <input type="text" name="bank_account_holder" value="{{ old('bank_account_holder', $setting->bank_account_holder) }}" class="form-control">
-                </div>
-            </div>
-        </div>
-
-        <div class="cc-card">
-            <h3 style="margin: 0 0 12px;">Aturan layanan</h3>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label class="form-label">Tagihan dikirim sebelum jatuh tempo (hari)</label>
-                    <input type="number" name="invoice_reminder_days" value="{{ old('invoice_reminder_days', $setting->invoice_reminder_days ?? 7) }}" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Ditangguhkan setelah telat (hari)</label>
-                    <input type="number" name="suspend_grace_days" value="{{ old('suspend_grace_days', $setting->suspend_grace_days ?? 3) }}" class="form-control" required>
-                </div>
-            </div>
-            <label class="flex-center text-sm mb-3" style="gap: 8px; cursor: pointer;">
-                <input type="checkbox" name="send_email_reminders" value="1" {{ $setting->send_email_reminders ? 'checked' : '' }}>
-                <span>Kirim pengingat lewat email</span>
-            </label>
-            <button type="submit" class="btn btn-primary btn-block">Simpan semua pengaturan</button>
-        </div>
-    </div>
+    </details>
 </form>
+<form id="ping" method="POST" action="{{ route('admin.settings.test-connection') }}">@csrf</form>
 @endsection

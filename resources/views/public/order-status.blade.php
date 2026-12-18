@@ -1,52 +1,48 @@
 @extends('layouts.public')
-
-@section('title', 'Status Pesanan ' . $invoice->invoice_number . ' — cloudcuy')
+@section('title', 'Status pesanan — cloudcuy')
 
 @section('content')
-<section style="padding: 40px 0;">
-    <div class="container" style="max-width: 820px;">
-        <h1 style="margin: 0; font-size: 1.9rem; font-weight: 800;">
-            {{ $invoice->status === 'paid' ? 'Layanan sudah aktif!' : 'Bukti bayar sudah masuk' }}
-        </h1>
-        <p class="text-muted text-sm mt-1">
-            {{ $invoice->status === 'paid' ? 'Panel hosting kamu sudah siap dipakai.' : 'Tinggal nunggu admin ngecek. Kabarnya dikirim lewat email.' }}
-        </p>
-
-        <div class="grid-2 mt-3" style="align-items: start;">
-            <div class="cc-card">
-                <div style="display: grid; gap: 12px;" class="text-sm">
-                    <div><x-status-badge color="green">1. Pesanan dibuat</x-status-badge> <span class="text-muted">{{ $invoice->created_at?->format('d M Y, H:i') }}</span></div>
-                    <div><x-status-badge color="green">2. Bukti bayar dikirim</x-status-badge> <span class="text-muted">{{ $invoice->updated_at?->format('d M Y, H:i') }}</span></div>
-                    <div>
-                        <x-status-badge :color="$invoice->status === 'paid' ? 'green' : 'yellow'">3. Dicek admin</x-status-badge>
-                        <div class="text-xs text-muted mt-1">Admin mencocokkan bukti dengan uang yang masuk.</div>
-                    </div>
-                    <div>
-                        <x-status-badge :color="$invoice->status === 'paid' ? 'green' : 'gray'">4. Layanan aktif</x-status-badge>
-                        <div class="text-xs text-muted mt-1">Panel langsung bisa dipakai.</div>
-                    </div>
+@php
+    $paid = $invoice->status === 'paid';
+    $pending = $invoice->status === 'pending_verification';
+    $step = $paid ? 5 : ($pending ? 3 : 2);
+    $order = $invoice->order;
+@endphp
+<div class="container store-page">
+    <div class="heading">
+        <div>
+            <h1>{{ $paid ? 'Layanan' : ($pending ? 'Bukti bayar' : 'Menunggu') }} <mark>{{ $paid ? 'sudah aktif' : ($pending ? 'sudah masuk' : 'pembayaran') }}</mark></h1>
+            <p>{{ $paid ? 'Panel hosting kamu sudah siap dipakai.' : ($pending ? 'Tinggal nunggu admin ngecek.' : ($order?->rejection_reason ?? 'Kirim bukti pembayaran untuk melanjutkan.')) }}</p>
+        </div>
+        @if($pending)<b class="sticker mint">sabar ya cuy</b>@endif
+    </div>
+    <div class="split status">
+        <div class="cc-card stack">
+            @foreach([
+                'Pesanan dibuat'=>$invoice->created_at?->locale('id')->translatedFormat('j F Y, H.i'),
+                'Bukti bayar dikirim'=>$pending ? $invoice->updated_at?->locale('id')->translatedFormat('j F Y, H.i') : ($paid ? 'Bukti diterima.' : 'Menunggu bukti bayar.'),
+                'Dicek admin'=>'Admin mencocokkan bukti dengan uang yang masuk.',
+                'Layanan aktif'=>'Panel langsung bisa dipakai.'
+            ] as $title=>$detail)
+                <div class="flex-center">
+                    <b class="number {{ $loop->iteration < $step ? 'green' : ($loop->iteration === $step ? 'yellow' : '') }}">
+                        @if($loop->iteration < $step)<x-icon name="done" />@else {{ $loop->iteration }} @endif
+                    </b>
+                    <div><h4>{{ $title }}</h4><p class="mt-1">{{ $detail }}</p></div>
                 </div>
+            @endforeach
+        </div>
+        <div class="cc-card stack">
+            <div class="flex-between"><h3>Pesanan {{ $invoice->invoice_number }}</h3><x-status-badge :color="$paid ? 'green' : 'yellow'">{{ $paid ? 'Lunas' : ($pending ? 'Sedang dicek' : 'Belum bayar') }}</x-status-badge></div>
+            <div>
+                @foreach(['Paket'=>$order?->package?->name ?? $invoice->service?->label,'Lama'=>($order?->duration_months ?? 1).' bulan','Alamat'=>$order?->target_domain ?? $order?->vps_hostname,'Total'=>'Rp'.number_format($invoice->amount,0,',','.')] as $label=>$value)
+                    <div class="row">{{ $label }}<strong>{{ $value ?? '—' }}</strong></div>
+                @endforeach
             </div>
-
-            <div class="cc-card">
-                <div class="flex-between mb-2">
-                    <strong>Pesanan {{ $invoice->invoice_number }}</strong>
-                    <x-status-badge :color="$invoice->status === 'paid' ? 'green' : 'yellow'">
-                        {{ $invoice->status === 'paid' ? 'Lunas' : 'Sedang dicek' }}
-                    </x-status-badge>
-                </div>
-                <div class="text-sm" style="display: grid; gap: 6px;">
-                    <div>Paket: <strong>{{ $invoice->order?->package?->name ?? '-' }}</strong></div>
-                    <div>Lama: <strong>{{ $invoice->order?->duration_months ?? 1 }} bulan</strong></div>
-                    <div>Target: <strong class="font-mono">{{ $invoice->order?->target_domain ?? $invoice->order?->vps_hostname ?? '-' }}</strong></div>
-                    <div>Total: <strong>Rp{{ number_format($invoice->amount, 0, ',', '.') }}</strong></div>
-                </div>
-                <div class="flex-center mt-3">
-                    <a href="{{ route('client.dashboard') }}" class="btn btn-primary btn-sm">Buka panel</a>
-                    <a href="{{ route('help.index') }}" class="btn btn-sm">Tanya admin</a>
-                </div>
-            </div>
+            @if($step === 2)<a class="btn btn-primary" href="{{ route('checkout.pay',$invoice->invoice_number) }}">Bayar sekarang</a>
+            @else<a class="btn btn-primary" href="{{ route('client.dashboard') }}">Buka panel</a>@endif
+            <a class="btn" href="{{ route('help.index') }}">Tanya admin</a>
         </div>
     </div>
-</section>
+</div>
 @endsection

@@ -4,26 +4,26 @@
 @section('page_title', 'Tagihan')
 
 @section('content')
-<h1 style="margin: 0 0 16px; font-size: 1.6rem; font-weight: 800;">Tagihan</h1>
+<div class="heading"><div><h1>Tagihan</h1><p>{{ $activeInvoice ? 'Jatuh tempo '.$activeInvoice->due_at?->locale('id')->translatedFormat('j F Y').'.' : 'Semua tagihan sudah lunas.' }}</p></div></div>
 
 @if($activeInvoice)
-    <div class="cc-card mb-3" style="background: #FEF9C3;">
+    <div class="cc-card mb-3 sky">
         <div class="flex-between" style="flex-wrap: wrap;">
             <div>
-                <div class="text-xs text-muted">{{ $activeInvoice->invoice_number }}, jatuh tempo {{ $activeInvoice->due_at?->format('d F Y') }}</div>
-                <div style="font-size: 1.8rem; font-weight: 800;">Rp{{ number_format($activeInvoice->amount, 0, ',', '.') }}</div>
+                <div class="text-sm text-muted">{{ $activeInvoice->invoice_number }}, jatuh tempo {{ $activeInvoice->due_at?->locale('id')->translatedFormat('j F Y') }}</div>
+                <div class="amount">Rp{{ number_format($activeInvoice->amount, 0, ',', '.') }}</div>
             </div>
             @if($activeInvoice->status === 'pending_verification')
                 <a href="{{ route('checkout.status', $activeInvoice->invoice_number) }}" class="btn btn-sm">Menunggu verifikasi</a>
             @else
-                <a href="{{ route('checkout.pay', $activeInvoice->invoice_number) }}" class="btn btn-primary btn-sm">Bayar sekarang</a>
+                <a href="{{ route('checkout.pay', $activeInvoice->invoice_number) }}" class="btn btn-primary btn-lg">Bayar sekarang</a>
             @endif
         </div>
     </div>
 @endif
 
-<div class="cc-card mb-3">
-    <h3 style="margin: 0 0 12px;">Langganan</h3>
+<div class="mb-3">
+    <h3 class="mb-2">Langganan</h3>
     <div class="cc-table-wrap">
         <table class="cc-table">
             <thead>
@@ -31,15 +31,15 @@
                     <th>Layanan</th>
                     <th>Jenis</th>
                     <th>Perpanjang</th>
-                    <th>Harga / bulan</th>
+                    <th>Harga per bulan</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($services as $svc)
                     <tr>
                         <td><strong>{{ $svc->label }}</strong></td>
-                        <td>{{ strtoupper($svc->type) }}</td>
-                        <td>{{ $svc->expires_at?->format('d M Y') ?? '-' }}</td>
+                        <td>{{ $svc->type === 'hosting' ? 'Web hosting' : 'VPS' }}</td>
+                        <td>{{ $svc->expires_at?->locale('id')->translatedFormat('j M Y') ?? '-' }}</td>
                         <td>Rp{{ number_format($svc->package?->price_monthly ?? 0, 0, ',', '.') }}</td>
                     </tr>
                 @empty
@@ -50,8 +50,8 @@
     </div>
 </div>
 
-<div class="cc-card">
-    <h3 style="margin: 0 0 12px;">Riwayat tagihan</h3>
+<div>
+    <h3 class="mb-2">Riwayat</h3>
     <div class="cc-table-wrap">
         <table class="cc-table">
             <thead>
@@ -67,7 +67,7 @@
                 @forelse($invoices as $inv)
                     <tr>
                         <td><strong>{{ $inv->invoice_number }}</strong></td>
-                        <td>{{ $inv->created_at?->format('d M Y') }}</td>
+                        <td>{{ $inv->created_at?->locale('id')->translatedFormat('j M Y') }}</td>
                         <td>Rp{{ number_format($inv->amount, 0, ',', '.') }}</td>
                         <td>
                             <x-status-badge :color="$inv->status === 'paid' ? 'green' : ($inv->status === 'pending_verification' ? 'yellow' : 'red')">

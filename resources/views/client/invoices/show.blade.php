@@ -1,60 +1,41 @@
 @extends('layouts.app')
-
-@section('title', 'Tagihan ' . $invoice->invoice_number . ' — cloudcuy User')
-@section('page_title', 'Detail Tagihan')
+@section('title', 'Detail tagihan — cloudcuy')
+@section('page_title', 'Detail tagihan')
 
 @section('content')
-<div class="flex-between mb-3" style="flex-wrap: wrap;">
+@php
+    $paid = $invoice->status === 'paid';
+    $amount = 'Rp'.number_format($invoice->amount,0,',','.');
+    $date = $invoice->paid_at ?? $invoice->created_at;
+@endphp
+<div class="heading">
     <div>
-        <a href="{{ route('client.invoices.index') }}" class="text-sm text-muted">← Kembali ke Tagihan</a>
-        <h1 style="margin: 4px 0 0; font-size: 1.6rem; font-weight: 800;">Tagihan {{ $invoice->invoice_number }}</h1>
+        <h1>Tagihan {{ $invoice->invoice_number }}</h1>
+        <p>{{ $paid ? 'Dibayar' : 'Dibuat' }} {{ $date?->locale('id')->translatedFormat('j F Y') }}.</p>
     </div>
-    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak / Unduh PDF</button>
+    <button class="btn btn-primary" onclick="window.print()">Unduh PDF</button>
 </div>
-
-<div class="cc-card" style="max-width: 720px;">
-    <div class="flex-between mb-3" style="padding-bottom: 14px; border-bottom: 2px solid var(--cc-border);">
-        <div class="brand-logo">
-            <span class="brand-mark">cc</span>
-            <span>cloudcuy</span>
-        </div>
-        <x-status-badge :color="$invoice->status === 'paid' ? 'green' : 'yellow'">
-            {{ $invoice->status === 'paid' ? 'LUNAS' : strtoupper($invoice->status) }}
-        </x-status-badge>
+<a class="back" href="{{ route('client.invoices.index') }}">Kembali ke Tagihan</a>
+<div class="cc-card invoice">
+    <div class="flex-between">
+        <x-logo />
+        <span class="stamp {{ $paid ? 'mint' : 'yellow' }}">{{ $paid ? 'LUNAS' : ($invoice->status === 'pending_verification' ? 'DICEK' : 'BELUM BAYAR') }}</span>
     </div>
-
-    <div class="grid-2 text-sm mb-3">
-        <div>
-            <div class="text-muted">Untuk</div>
-            <strong>{{ $invoice->user?->name }}</strong>
-            <div class="text-muted">{{ $invoice->user?->email }}</div>
-        </div>
-        <div style="text-align: right;">
-            <div class="text-muted">Tanggal</div>
-            <strong>{{ $invoice->created_at?->format('d F Y') }}</strong>
-            <div class="text-muted">{{ $invoice->payment_method ? 'Dibayar lewat ' . strtoupper($invoice->payment_method) : '' }}</div>
-        </div>
+    <div class="grid-3">
+        <div>Untuk<br><strong>{{ $invoice->user->name }}</strong><br>{{ $invoice->user->email }}</div>
+        <div>Tanggal<br><strong>{{ $date?->locale('id')->translatedFormat('j F Y') }}</strong></div>
+        <div>Dibayar lewat<br><strong>{{ $invoice->payment_method === 'bank_transfer' ? 'Transfer bank' : strtoupper($invoice->payment_method ?? '—') }}</strong></div>
     </div>
-
-    <div class="cc-table-wrap mb-3">
+    <div style="overflow:auto">
         <table class="cc-table">
-            <thead>
-                <tr>
-                    <th>Keterangan</th>
-                    <th style="text-align: right;">Harga</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>{{ $invoice->description }}</td>
-                    <td style="text-align: right;">Rp{{ number_format($invoice->amount, 0, ',', '.') }}</td>
-                </tr>
-                <tr>
-                    <td><strong>Total</strong></td>
-                    <td style="text-align: right;"><strong style="font-size: 1.2rem;">Rp{{ number_format($invoice->amount, 0, ',', '.') }}</strong></td>
-                </tr>
-            </tbody>
+            <thead><tr><th>Layanan</th><th>Masa aktif</th><th class="end">Harga</th></tr></thead>
+            <tbody><tr>
+                <td>{{ $invoice->description }}</td>
+                <td>{{ $invoice->order ? $invoice->order->duration_months.' bulan' : $invoice->service?->expires_at?->locale('id')->translatedFormat('j M Y') ?? '—' }}</td>
+                <td class="end">{{ $amount }}</td>
+            </tr></tbody>
         </table>
+        <div class="flex-between mt-2"><h4>Total</h4><h2>{{ $amount }}</h2></div>
     </div>
 </div>
 @endsection

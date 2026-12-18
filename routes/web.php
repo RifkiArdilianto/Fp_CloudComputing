@@ -24,23 +24,36 @@ Route::get('/', [PublicWebsiteController::class, 'landing'])->name('home');
 Route::get('/paket/hosting', [PublicWebsiteController::class, 'hostingPackages'])->name('packages.hosting');
 Route::get('/paket/vps', [PublicWebsiteController::class, 'vpsPackages'])->name('packages.vps');
 Route::get('/bantuan', [PublicWebsiteController::class, 'help'])->name('help.index');
-Route::post('/bantuan', [PublicWebsiteController::class, 'submitQuestion'])->name('help.submit');
+Route::post('/bantuan', [PublicWebsiteController::class, 'submitQuestion'])
+    ->middleware('throttle:help')
+    ->name('help.submit');
 
 // Checkout & Pembayaran
 Route::get('/pesan/{package:slug?}', [CheckoutController::class, 'create'])->name('checkout.create');
-Route::post('/pesan', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/pesan', [CheckoutController::class, 'store'])
+    ->middleware('throttle:checkout')
+    ->name('checkout.store');
 Route::get('/bayar/{invoice:invoice_number}', [CheckoutController::class, 'pay'])->name('checkout.pay');
-Route::post('/bayar/{invoice:invoice_number}', [CheckoutController::class, 'uploadProof'])->name('checkout.upload-proof');
+Route::post('/bayar/{invoice:invoice_number}', [CheckoutController::class, 'uploadProof'])
+    ->middleware('throttle:checkout')
+    ->name('checkout.upload-proof');
 Route::get('/pesanan/{invoice:invoice_number}/status', [CheckoutController::class, 'status'])->name('checkout.status');
 
 // Autentikasi
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.post');
-    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('login.post');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:register')
+        ->name('register.post');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])
+        ->middleware('throttle:forgot-password')
+        ->name('password.email');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

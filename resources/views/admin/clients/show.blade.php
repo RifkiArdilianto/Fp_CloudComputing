@@ -4,16 +4,21 @@
 @section('page_title', 'Detail Pelanggan')
 
 @section('content')
-<div class="flex-between mb-3" style="flex-wrap: wrap;">
+<div class="heading">
     <div>
-        <a href="{{ route('admin.clients.index') }}" class="text-sm text-muted">← Kembali ke Pelanggan</a>
-        <h1 style="margin: 4px 0 0; font-size: 1.6rem; font-weight: 800;">{{ $client->name }}</h1>
-        <p class="text-sm text-muted" style="margin: 0;">Pelanggan sejak {{ $client->created_at?->format('d F Y') }}</p>
+
+        <h1>{{ $client->name }}</h1>
+        <p class="text-sm text-muted" style="margin: 0;">Pelanggan sejak {{ $client->created_at?->locale('id')->translatedFormat('j F Y') }}</p>
     </div>
-    <a href="{{ route('admin.tickets.index') }}" class="btn btn-sm">Lihat tiket</a>
+    <a href="{{ route('admin.tickets.index') }}" class="btn">Lihat tiket</a>
 </div>
 
-<div class="grid-2" style="align-items: start;">
+<a class="back" href="{{ route('admin.clients.index') }}">Kembali ke Pelanggan</a>
+@php
+    $hosting = $client->services->firstWhere('type','hosting');
+    $next = $client->invoices->whereIn('status',['unpaid','overdue'])->sortBy('due_at')->first();
+@endphp
+<div class="split detail">
     <div class="cc-card">
         <div class="flex-between mb-2">
             <h3 style="margin: 0;">Data pelanggan</h3>
@@ -21,40 +26,40 @@
                 {{ $client->status === 'active' ? 'Aktif' : ucfirst($client->status) }}
             </x-status-badge>
         </div>
-        <div class="text-sm" style="display: grid; gap: 6px;">
-            <div>Email: <strong>{{ $client->email }}</strong></div>
-            <div>Username sistem: <code class="font-mono">{{ $client->username }}</code></div>
-            <div>WhatsApp: <strong>{{ $client->phone ?: '-' }}</strong></div>
-        </div>
+        <div class="row">Email<strong>{{ $client->email }}</strong></div>
+        <div class="row">WhatsApp<strong>{{ $client->phone ?: '—' }}</strong></div>
+        <div class="row">Disk hosting<strong>{{ $hosting ? round($hosting->disk_used_mb/1024,1).' dari '.($hosting->package->disk_mb/1024).' GB' : '—' }}</strong></div>
+        <div class="row">Tagihan berikutnya<strong>{{ $next?->due_at?->locale('id')->translatedFormat('j F Y') ?? '—' }}</strong></div>
     </div>
 
     <div class="cc-card">
-        <h3 style="margin: 0 0 10px;">Aksi cepat</h3>
+        <h3 style="margin: 0 0 10px;">Aksi</h3>
         <form action="{{ route('admin.clients.update-package', $client) }}" method="POST" class="flex-center mb-3">
             @csrf
             @method('PATCH')
-            <select name="hosting_package_id" class="form-control">
+            <label for="pkg" class="form-label">Pindah paket</label>
+            <select id="pkg" name="hosting_package_id" class="form-control">
                 @foreach($packages as $pkg)
-                    <option value="{{ $pkg->id }}">{{ $pkg->name }} ({{ strtoupper($pkg->type) }})</option>
+                    <option value="{{ $pkg->id }}" @selected($hosting?->hosting_package_id === $pkg->id)>{{ $pkg->name }} ({{ strtoupper($pkg->type) }})</option>
                 @endforeach
             </select>
-            <button type="submit" class="btn btn-sm" style="white-space: nowrap;">Simpan paket</button>
+            <button type="submit" class="btn btn-primary">Simpan paket</button>
         </form>
         <form action="{{ route('admin.clients.reset-password', $client) }}" method="POST">
             @csrf
-            <button type="submit" class="btn btn-sm">Reset password</button>
+            <button type="submit" class="btn">Reset password</button>
         </form>
     </div>
 </div>
 
-<div class="cc-card mt-3">
+<div class="mt-4">
     <h3 style="margin: 0 0 12px;">Layanan</h3>
     <div class="cc-table-wrap">
         <table class="cc-table">
             <thead>
                 <tr>
                     <th>Layanan</th>
-                    <th>Jenis</th>
+                    <th>Alamat</th>
                     <th>Aktif sampai</th>
                     <th>Status</th>
                 </tr>
@@ -63,9 +68,9 @@
                 @forelse($client->services as $svc)
                     <tr>
                         <td><strong>{{ $svc->label }}</strong></td>
-                        <td>{{ strtoupper($svc->type) }}</td>
-                        <td>{{ $svc->expires_at?->format('d M Y') ?? '-' }}</td>
-                        <td><x-status-badge :color="$svc->status === 'active' ? 'green' : 'red'">{{ ucfirst($svc->status) }}</x-status-badge></td>
+                        <td>{{ $svc->type === 'hosting' ? $client->domains->where('client_service_id',$svc->id)->pluck('domain')->join(', ') : $client->vpsContainers->where('client_service_id',$svc->id)->pluck('ip_address')->join(', ') }}</td>
+                        <td>{{ $svc->expires_at?->locale('id')->translatedFormat('j M Y') ?? '-' }}</td>
+                        <td><x-status-badge :color="$svc->status === 'active' ? 'green' : 'red'">{{ $svc->status === 'active' ? 'Aktif' : ucfirst($svc->status) }}</x-status-badge></td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="text-muted">Belum ada layanan aktif.</td></tr>
@@ -75,7 +80,7 @@
     </div>
 </div>
 
-<div class="cc-card mt-3">
+<div class="mt-4">
     <h3 style="margin: 0 0 12px;">Tagihan</h3>
     <div class="cc-table-wrap">
         <table class="cc-table">
@@ -91,9 +96,9 @@
                 @forelse($client->invoices as $inv)
                     <tr>
                         <td><strong>{{ $inv->invoice_number }}</strong></td>
-                        <td>{{ $inv->created_at?->format('d M Y') }}</td>
+                        <td>{{ $inv->created_at?->locale('id')->translatedFormat('j M Y') }}</td>
                         <td>Rp{{ number_format($inv->amount, 0, ',', '.') }}</td>
-                        <td><x-status-badge :color="$inv->status === 'paid' ? 'green' : 'yellow'">{{ ucfirst($inv->status) }}</x-status-badge></td>
+                        <td><x-status-badge :color="$inv->status === 'paid' ? 'green' : 'yellow'">{{ $inv->status === 'paid' ? 'Lunas' : ($inv->status === 'pending_verification' ? 'Dicek' : 'Belum bayar') }}</x-status-badge></td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="text-muted">Belum ada tagihan.</td></tr>
@@ -103,7 +108,7 @@
     </div>
 </div>
 
-<div class="cc-card mt-3 flex-between" style="background: var(--cc-danger-soft); flex-wrap: wrap;">
+<div class="cc-card mt-3 flex-between" >
     <div>
         <strong>{{ $client->status === 'suspended' ? 'Aktifkan kembali pelanggan' : 'Tangguhkan pelanggan' }}</strong>
         <div class="text-xs text-muted">Website dan layanan berhenti sementara saat ditangguhkan, data tetap disimpan.</div>

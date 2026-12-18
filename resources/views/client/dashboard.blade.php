@@ -4,21 +4,18 @@
 @section('page_title', 'Ringkasan')
 
 @section('content')
-<div class="flex-between mb-3" style="flex-wrap: wrap;">
+<div class="heading">
     <div>
-        <h1 style="margin: 0; font-size: 1.6rem; font-weight: 800;">Halo, {{ explode(' ', $user->name)[0] }}</h1>
-        <p class="text-sm text-muted" style="margin: 2px 0 0;">
-            @if($hostingService)
-                Layanan aktif sampai {{ $hostingService->expires_at?->format('d F Y') ?? '-' }}.
-            @else
-                Belum ada layanan aktif.
-            @endif
+        <h1>Halo, {{ explode(' ', $user->name)[0] }}</h1>
+        <p class="text-sm text-muted">
+            {{ $user->services()->where('status','active')->whereIn('type', $vpsEnabled ? ['hosting','vps'] : ['hosting'])->count() }} layanan aktif.
+            @if($nextInvoice) Tagihan berikutnya {{ $nextInvoice->due_at?->locale('id')->translatedFormat('j F Y') }}. @endif
         </p>
     </div>
-    <a href="{{ route('packages.hosting') }}" class="btn btn-primary btn-sm">Tambah layanan</a>
+    <a href="{{ route('packages.hosting') }}" class="btn btn-primary">Tambah layanan</a>
 </div>
 
-<div class="grid-2 mb-3">
+<div class="grid-2 mb-3 services">
     @if($hostingService)
         @php
             $pkg = $hostingService->package;
@@ -27,20 +24,18 @@
         @endphp
         <div class="cc-card">
             <div class="flex-between mb-2">
-                <div>
-                    <h3 style="margin: 0;">{{ $hostingService->label }}</h3>
-                    <div class="text-xs text-muted">Web hosting, {{ $domains->count() }} website online</div>
-                </div>
+                <h3>{{ $hostingService->label }}</h3>
                 <x-status-badge :color="$hostingService->status === 'active' ? 'green' : 'red'">
                     {{ $hostingService->status === 'active' ? 'Aktif' : ucfirst($hostingService->status) }}
                 </x-status-badge>
             </div>
-            <x-progress-quota label="Disk" :used="$diskUsedGb" :total="$diskTotalGb" unit="GB" class="mb-2" />
+            <div class="text-sm text-muted">Web hosting, {{ $domains->count() }} website online</div>
+            <x-progress-quota label="Disk" highlight :used="$diskUsedGb" :total="$diskTotalGb" unit="GB" class="mb-2" />
             <x-progress-quota label="Website" :used="$domains->count()" :total="$pkg?->max_websites ?? 1" class="mb-2" />
             <x-progress-quota label="Database" :used="$databasesCount" :total="$pkg?->max_databases ?? 1" class="mb-3" />
             <div class="flex-center">
-                <a href="{{ route('client.files.index') }}" class="btn btn-sm">Upload file</a>
-                <a href="{{ route('client.websites.index') }}" class="btn btn-primary btn-sm">Kelola website</a>
+                <a href="{{ route('client.files.index') }}" class="btn btn-green">Upload file</a>
+                <a href="{{ route('client.websites.index') }}" class="btn">Kelola website</a>
             </div>
         </div>
     @endif
@@ -48,27 +43,25 @@
     @if($vpsEnabled && $vpsContainer)
         <div class="cc-card">
             <div class="flex-between mb-2">
-                <div>
-                    <h3 style="margin: 0;">{{ $vpsService?->label ?? $vpsContainer->container_name }}</h3>
-                    <div class="text-xs text-muted">VPS {{ $vpsContainer->os_image }}, {{ $vpsContainer->ip_address }}</div>
-                </div>
+                <h3>{{ $vpsService?->label ?? $vpsContainer->container_name }}</h3>
                 <x-status-badge :color="$vpsContainer->status === 'running' ? 'green' : 'red'">
                     {{ $vpsContainer->status === 'running' ? 'Menyala' : ucfirst($vpsContainer->status) }}
                 </x-status-badge>
             </div>
-            <x-progress-quota label="RAM" :used="$vpsContainer->ram_used_mb" :total="$vpsContainer->ram_mb" unit="MB" class="mb-2" />
+            <div class="text-sm text-muted">VPS {{ $vpsContainer->os_image }}, {{ $vpsContainer->ip_address }}</div>
+            <x-progress-quota label="RAM" highlight :used="$vpsContainer->ram_used_mb" :total="$vpsContainer->ram_mb" unit="MB" class="mb-2" />
             <x-progress-quota label="Disk" :used="round($vpsContainer->disk_used_mb / 1024, 1)" :total="$vpsContainer->disk_gb" unit="GB" class="mb-2" />
             <x-progress-quota label="CPU" :used="$vpsContainer->cpu_percent" :total="100" unit="%" class="mb-3" />
-            <a href="{{ route('client.vps.index') }}" class="btn btn-primary btn-sm">Kelola VPS</a>
+            <a href="{{ route('client.vps.index') }}" class="btn btn-green">Kelola VPS</a>
         </div>
     @endif
 </div>
 
-<div class="grid-2" style="align-items: start;">
-    <div class="cc-card">
+<div class="split">
+    <div>
         <div class="flex-between mb-2">
-            <h3 style="margin: 0;">Website kamu</h3>
-            <a href="{{ route('client.websites.index') }}" class="text-xs" style="font-weight: 700; text-decoration: underline;">Lihat semua</a>
+            <h3>Website kamu</h3>
+            <a href="{{ route('client.websites.index') }}" >Lihat semua</a>
         </div>
         <div class="cc-table-wrap">
             <table class="cc-table">
@@ -95,13 +88,13 @@
     </div>
 
     <div class="cc-card">
-        <h3 style="margin: 0 0 8px;">Tagihan berikutnya</h3>
+        <h3 class="mb-2">Tagihan berikutnya</h3>
         @if($nextInvoice)
-            <div style="font-size: 1.8rem; font-weight: 800;">Rp{{ number_format($nextInvoice->amount, 0, ',', '.') }}</div>
-            <p class="text-sm text-muted mt-1">{{ $nextInvoice->description }} • jatuh tempo {{ $nextInvoice->due_at?->format('d F Y') }}</p>
-            <a href="{{ route('checkout.pay', $nextInvoice->invoice_number) }}" class="btn btn-primary btn-sm mt-2">Bayar sekarang</a>
+            <div class="amount">Rp{{ number_format($nextInvoice->amount, 0, ',', '.') }}</div>
+            <p class="text-sm text-muted mt-1">{{ $nextInvoice->description }} • jatuh tempo {{ $nextInvoice->due_at?->locale('id')->translatedFormat('j F Y') }}</p>
+            <a href="{{ route('checkout.pay', $nextInvoice->invoice_number) }}" class="btn btn-primary btn-block mt-3">Bayar sekarang</a>
         @else
-            <p class="text-sm text-muted" style="margin: 0;">Tidak ada tagihan yang belum dibayar. Semua beres!</p>
+            <p class="text-sm text-muted">Tidak ada tagihan yang belum dibayar. Semua beres!</p>
         @endif
     </div>
 </div>
